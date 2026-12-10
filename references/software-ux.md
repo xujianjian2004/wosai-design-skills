@@ -100,14 +100,24 @@ sparkline 用 `feGaussianBlur` 做发光时，`stdDeviation` 控制在 2–4，�
 
 导航项（侧栏、rail、tab 条）的选中态，**默认用"滑动指示器"，不要用"选中项瞬间变色"**。后者让高亮凭空从一个格子闪现到另一个格子；前者让高亮**滑行过去**，读起来像"你把它推过去了"——这是工具软件里成本最低、回报最高的一处质感。
 
-做法（一个绝对定位的药丸层，靠 `transform` 在项间移动）：
-- 容器 `relative`；药丸 `absolute`，`transform: translate(-50%, {top}px)` + 固定宽高。**只动 `transform` / `height`，绝不动 `top` / `left`**——transform 走合成层，改 top 触发重排。
-- 位置用 `getBoundingClientRect()` 实测目标项相对容器的偏移，**不要用 `index × 固定步长`**——一旦出现分组、`flex-1` spacer、可变高度就错位；切项与 resize 时各重测一次。
-- 缓动 `cubic-bezier(0.22, 1, 0.36, 1)`（缓出、尾段轻落地），时长 **260–320ms**。文字/图标颜色**另用 ~200ms 交叉淡变**——药丸在滑、字色在换，两层同时动才读得出"流过去"，只滑药丸会显得字被拖着走。
-- 可加**第二层更淡的 hover 药丸**，跟随光标在各悬停项间滑（~200ms，移开淡出），选中层更实。两层叠加就是"光标推着高亮走"的流动感。
-- 药丸**垫在文字下面**（`z-0`，各项 `relative z-10`）；选中项文字用 `--on-accent`，保证压在 accent 药丸上仍达标（≥4.5）。
-- **reduced-motion 下把 transition 时长归零**（药丸瞬移、不滑），内容照常切换——是减速，不是禁用。
-- 别给每个列表项/表格行都套滑动指示器，只用在**顶层导航**这一处；一屏一个滑动焦点，多了就成噪音。
+**两条实现路径（按有没有 motion 库选）：**
+
+**① 有 motion 库（Framer / `motion`）→ 首选 `layoutId` 共享布局，别手测坐标。**
+- 外层包 `<LayoutGroup>`，选中项里渲染 `<motion.span layoutId="nav-active-pill" />`（只在 active 时挂载）。Framer 的 shared-layout **自动**在旧位置↔新位置间补间，天然扛住分组、`flex-1` spacer、可变高度、resize——这些正是手写坐标最容易错的地方。
+- 再加第二层 `<motion.span layoutId="nav-hover-pill" />` 挂在**当前悬停项**（且非选中项）上：`onMouseEnter` 记 hoveredId、容器 `onMouseLeave` 清空。光标划过时淡底药丸**跟着滑**，这才是"流动感"的来源——远胜逐项 `:hover` 直接铺背景造成的"一格一格闪现"。
+- 缓动优先用 **spring**（如 `stiffness 420–480 / damping 34–38`）而非固定时长 bezier——弹簧收尾更自然；hover 层可比 active 层略紧一点。
+- reduced-motion：`transition={{ duration: 0 }}`，或全局 `<MotionConfig reducedMotion="user">` 一把兜住。**JS 动效不受 CSS `@media` 管**，必须走库的开关，别以为写了 `@media (prefers-reduced-motion)` 就覆盖到了 motion 组件。
+
+**② 无 motion 库 → 手写滑动指示器（一个绝对定位药丸层，靠 `transform` 移动）：**
+- 容器 `relative`；药丸 `absolute`，`transform: translate(-50%, {top}px)` + 固定宽高。**只动 `transform` / `height`，绝不动 `top` / `left`**（transform 走合成层，改 top 触发重排）。
+- 位置用 `getBoundingClientRect()` 实测目标项相对容器偏移，**不要用 `index × 固定步长`**（有分组 / spacer / 变高就错位）；切项与 resize 各重测一次。
+- 缓动 `cubic-bezier(0.22, 1, 0.36, 1)`，时长 **260–320ms**。
+
+**两条路径共用的规矩：**
+- 文字/图标颜色**另用 ~200ms 交叉淡变**——药丸在滑、字色在换，两层同时动才读得出"流过去"，只滑药丸会显得字被拖着走。
+- 药丸**垫在文字下面**（`z-index:-1` + 项 `isolation:isolate`，或 `z-0` / 项 `relative z-10`）；选中项文字用 `--on-accent`，压在 accent 药丸上仍达标（≥4.5）。
+- **reduced-motion 下退化为直接切换**（瞬移、不滑），内容照常换——是减速，不是禁用。
+- 只用在**顶层导航**这一处；别给每个列表项 / 表格行都套，一屏一个滑动焦点，多了就成噪音。
 
 ## 三、操作型工作台（Workflow）
 

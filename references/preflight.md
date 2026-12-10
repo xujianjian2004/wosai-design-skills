@@ -138,7 +138,7 @@ JS 拼出的 HTML 片段、根相对路径、玻璃在真实内容下的对比�
 - [ ] （若做多主题）没有硬编码第一套的色——淡出渐变用 `color-mix(var(--bg))`、canvas 读当前主题色、无 `color: var(--dim)` 用在正文？
 
 **软件界面**（`software-ux.md`）
-- [ ] 侧栏 / rail / tab 的选中态用了**滑动指示器**（`transform` 在项间滑行 + 缓出 ~300ms，文字另 ~200ms 交叉淡变），不是"选中项瞬间变色"？位置实测自 `getBoundingClientRect` 而非 `index×步长`？reduced-motion 下瞬移？
+- [ ] 侧栏 / rail / tab 选中态用了**滑动指示器**，不是"选中项瞬间变色"？有 motion 库→`LayoutGroup`+`layoutId` 共享布局（首选）；无库→`transform`+`getBoundingClientRect` 实测（非 `index×步长`）。加了**悬停跟随层**（淡底药丸随光标滑，取代逐项 `:hover` 铺背景）？文字另 ~200ms 交叉淡变？reduced-motion 下瞬移——**motion 组件走 `duration:0` / `MotionConfig reducedMotion`，CSS `@media` 管不到 JS 动效**。
 - [ ] 键盘 Tab 能走完整条主流程？
 - [ ] 四种空态都区分了（从未有过 / 筛选后为空 / 加载失败 / 权限不足）？
 - [ ] 表格五态齐全？排序是三态循环？**数值右对齐 + tabular-nums**？
